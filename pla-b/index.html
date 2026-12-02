@@ -201,6 +201,10 @@ h2 { font-size: 26px; margin: 0; line-height: 1.2; letter-spacing: -0.01em; }
 .benvinguda { background: linear-gradient(var(--boira), var(--paper)); }
 .marca-gran { width: 160px; height: 160px; margin: 0 auto; }
 .marca-gran svg { width: 100%; height: 100%; }
+.barra-vista { position: fixed; left: 58%; top: 12px; transform: translateX(-50%); z-index: 50; display: flex; gap: 6px; align-items: center; white-space: nowrap;
+  background: #1c2733; color: #fff; padding: 5px 8px; border-radius: 12px; font-size: 15px; box-shadow: 0 6px 18px -6px rgba(0,0,0,.5); }
+.barra-vista button, .barra-vista select { font: inherit; font-size: 15px; max-width: 170px; padding: 6px 10px; border-radius: 8px; border: 0; background: #f5efe4; color: #1c2733; cursor: pointer; }
+.barra-vista span { font-size: 14px; color: #f6e7c4; }
 </style>
 </head>
 <body>
@@ -215,6 +219,12 @@ h2 { font-size: 26px; margin: 0; line-height: 1.2; letter-spacing: -0.01em; }
     <button class="boto clar petit" id="boto-nosoc" hidden>No sóc jo</button>
   </header>
 
+  <div class="barra-vista" id="barra-vista" data-nomes-mestre hidden>
+    <b id="vista-titol">Vista</b>
+    <select id="vista-variant" aria-label="Variant"></select>
+    <button data-vista="inici">Inici</button><button data-vista="n1">Nivell 1 fet</button><button data-vista="n2">Nivell 2 fet</button><button data-vista="sortida">Sortida</button>
+    <span>no es desa</span>
+  </div>
   <main class="contingut">
     <!-- CÀRREGA -->
     <section class="pantalla" id="p-carrega"><div class="fet-gran"><div class="marca-gran" aria-hidden="true"><svg viewBox="0 0 512 512" role="img" aria-label="RoboMón"><rect width="512" height="512" rx="112" fill="#1f6f78"/>
@@ -905,6 +915,7 @@ function recuperaBustia() {
 function envia(t, v) {
   const ev = { t: t, v: v, s: S.estat && S.estat.avui ? S.estat.avui.sessio : '' };
   aplicaLocal(ev);
+  if (S.vista) return;   /* vista prèvia del mestre: no es desa res */
   S.cua.push(ev);
   desaBustia();
   buidaCua();
@@ -971,6 +982,7 @@ function consulta() {
   }).catch(() => { /* ja ho tornarem a provar */ });
 }
 function bucle() {
+  if (S.vista) return;
   const a = S.estat && S.estat.avui;
   const espera = a && a.progres && a.progres.espera;
   const interval = espera ? 10000 : 30000;
@@ -1315,6 +1327,35 @@ function obreProva() {
   }));
 }
 
+/* ---------- Vista prèvia del mestre («Veure com l'alumne» del tauler) ---------- */
+function obreVista() {
+  S.vista = true;
+  S.vistaCru = JSON.stringify(INICIAL.estat);
+  const a = INICIAL.estat.avui, vs = a.missio.variants || {};
+  $('barra-vista').hidden = false;
+  $('vista-titol').textContent = 'Vista ' + a.sessio;
+  $('vista-variant').innerHTML = Object.keys(vs).sort().map(k => `<option value="${esc(k)}">${esc(k)} · ${esc(personalitza(vs[k], ''))}</option>`).join('');
+  $('vista-variant').hidden = !Object.keys(vs).length;
+  $('vista-variant').value = a.variant;
+  $('vista-variant').onchange = () => vistaEstat('inici');
+  document.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => vistaEstat(b.dataset.vista));
+  vistaEstat('inici');
+}
+function vistaEstat(pas) {
+  const e = JSON.parse(S.vistaCru), a = e.avui, v = $('vista-variant').value || a.variant;
+  if (v) { a.variant = v; a.textVariant = a.missio.variants[v] || ''; if (a.eina === 'totes') a.equip = SEGELLS[v] ? SEGELLS[v][0] : 'Repte final'; }
+  const p = a.progres;
+  const plaN2 = a.missio.abans && String(a.missio.abans.clau).indexOf('pla-n2') === 0;
+  if (pas !== 'inici') { p.c0 = true; if (a.missio.abans && (!plaN2 || pas !== 'n1')) p.prediccio = 'vista'; }
+  if (pas === 'n1') p.nivell = 1;
+  if (pas === 'n2') p.nivell = 2;
+  if (pas === 'sortida') { p.nivell = 2; a.estat = 'sortida'; }
+  S.estat = ambVariant(e);
+  if (pas === 'inici') return obreMapa();
+  if (pas === 'sortida') return obreSortida();
+  obreMissio();
+}
+
 function mostraError(detall) {
   $('error-detall').textContent = detall ? 'Detall (només el veu el mestre): ' + detall : '';
   mostra('p-error');
@@ -1343,6 +1384,7 @@ $('prova-plab').onclick = () => { S.simula = null; mostra('p-codi'); preparaCodi
   if (INICIAL.error) return mostraError(INICIAL.detall);
   if (INICIAL.pla === 'A' && INICIAL.estat) { S.estat = ambVariant(INICIAL.estat); decideix(); }
   else if (INICIAL.pla === 'prova') obreProva();
+  else if (INICIAL.pla === 'vista' && INICIAL.estat) obreVista();
   else if (S.testimoni) {
     crida('estat', {}).then(r => { if (r && r.ok) { S.estat = ambVariant(r.dades); decideix(); } else { S.testimoni = null; oblidaTestimoni(); mostra('p-codi'); preparaCodi(); } })
       .catch(() => { mostra('p-codi'); preparaCodi(); });

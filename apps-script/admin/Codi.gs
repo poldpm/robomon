@@ -503,7 +503,8 @@ function inici_() {
   ORDRE_SESSIONS.forEach(function (s) {
     var m = missioDeSessio_(s, true);
     missions[s] = { titol: m ? m.titol : SESSIONS[s].nom, eina: SESSIONS[s].eina,
-                    publicada: !!missioDeSessio_(s, false) };
+                    publicada: !!missioDeSessio_(s, false),
+                    frase: m ? String(m.frase || '') : '', variants: m ? (m.variants || {}) : {} };
   });
   var alumnes = {};
   objectes_('ALUMNES').forEach(function (a) {

@@ -16,8 +16,9 @@ var DIBUIXOS_PIN = ['sol', 'lluna', 'estrella', 'peix', 'arbre', 'casa', 'poma',
 function doGet(e) {
   var t = HtmlService.createTemplateFromFile('Mon');
   var inicial;
+  var vista = e && e.parameter && /^S[1-9]$/.test(String(e.parameter.vista || '')) ? String(e.parameter.vista) : '';
   try {
-    inicial = estatInicial_();
+    inicial = vista ? (estatVistaPrevia_(vista) || estatInicial_()) : estatInicial_();
   } catch (err) {
     registraError_('doGet', err);
     inicial = { error: true, detall: detallPerAlMestre_(err) };
@@ -136,6 +137,34 @@ function alumnePerId_(id) {
 }
 
 /** El que el navegador rep en obrir la pàgina (Pla A). */
+/**
+ * Vista prèvia per al mestre (botó «Veure com l'alumne» del tauler): el món d'un alumne inventat a la sessió triada.
+ * No llegeix ni escriu el progrés de ningú (el navegador no envia res) i no toca el calendari. Només per al compte del mestre.
+ */
+function estatVistaPrevia_(sessio) {
+  var cfg = config_();
+  if (correuActiu_() !== String(cfg.correu_mestre || '').toLowerCase().trim() || !SESSIONS[sessio]) return null;
+  var m = senseCorrectes_(missioDeSessio_(sessio, true));
+  if (!m) return null;
+  var claus = Object.keys(m.variants || {});
+  var variant = claus.length ? claus.sort()[0] : '';
+  var i = ORDRE_SESSIONS.indexOf(sessio), zones = {}, carnet = {};
+  ORDRE_EINES.forEach(function (e) { carnet[e] = false; });
+  ORDRE_SESSIONS.forEach(function (s, k) {
+    zones[SESSIONS[s].zona] = k < i ? 'n2' : k === i ? 'oberta' : 'tancada';
+    if (k < i && carnet.hasOwnProperty(SESSIONS[s].eina)) carnet[SESSIONS[s].eina] = true;
+  });
+  var eina = SESSIONS[sessio].eina;
+  return { pla: 'vista', estat: {
+    alumne: { id: 'VISTA', nom: 'Vista prèvia', avatar: 'c0-a0', tePin: true },
+    mon: mon_(cfg), zones: zones, carnet: carnet, fitaAssolida: false, hora: araMs_(),
+    avui: { sessio: sessio, zona: SESSIONS[sessio].zona, eina: eina, estat: 'oberta', missio: m,
+      equip: eina === 'totes' ? (EINES[variant] || 'Repte final') : SESSIONS[sessio].unitats ? 'Robot 1' : '',
+      variant: variant, textVariant: variant ? (m.variants[variant] || '') : '',
+      progres: { nivell: 0, n1Vist: false, c0: false, prediccio: '', encallatOn: '', espera: '', sortida: {}, sortidaFeta: false } }
+  } };
+}
+
 /** Per al diagnòstic del tauler: per què el món ha anat al Pla A o al Pla B. */
 function apuntaObertura_(motiu, correu) {
   try { afegeixFiles_('REGISTRE', [[new Date(), '', '', 'obertura', motiu, correu || '']]); } catch (e) { /* no cal aturar res */ }

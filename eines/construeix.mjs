@@ -47,7 +47,7 @@ function munta(src, subs) {
 const sortides = {
   'apps-script/mon/Mon.html': munta('src/mon/Mon.src.html', { FONTS, IL, MARCA, INICIAL: '<?!= inicial ?>', TRANSPORT: 'gas' }),
   'pla-b/index.html': munta('src/mon/Mon.src.html', { FONTS, IL, MARCA, INICIAL: '{"pla":"B"}', TRANSPORT: 'fetch' }),
-  'apps-script/admin/Admin.html': munta('src/admin/Admin.src.html', { FONTS, IL: PIN_ADMIN, MARCA, URL_ADMIN: '<?!= urlAdmin ?>', AVIS: '<?!= avis ?>' }),
+  'apps-script/admin/Admin.html': munta('src/admin/Admin.src.html', { FONTS, IL: PIN_ADMIN, MARCA, PRESENTACIO: JSON.stringify(JSON.parse(llegeix('src/comu/presentacio.json'))), URL_ADMIN: '<?!= urlAdmin ?>', AVIS: '<?!= avis ?>' }),
   'apps-script/admin/Projeccio.html': munta('src/admin/Projeccio.src.html', { FONTS, IL: IL_PROJ, MARCA })
 };
 

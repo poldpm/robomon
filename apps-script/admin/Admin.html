@@ -58,6 +58,10 @@ a.boto { display: inline-flex; align-items: center; text-decoration: none; font:
 .diagnosi { max-width: 1240px; background: var(--blanc); border: 1px solid var(--vora); border-radius: 12px; padding: 12px 16px; line-height: 1.45; }
 .diagnosi p { margin: 0 0 8px; }
 .diagnosi ul { margin: 0 0 8px; padding-left: 22px; }
+.presenta h3 { margin: 14px 0 4px; font-size: 18px; }
+.presenta ol, .presenta ul { margin: 0; padding-left: 22px; line-height: 1.45; }
+.presenta .frase { font-size: 19px; font-weight: 600; margin: 4px 0 0; }
+.presenta .paraula { display: inline-block; background: #f6e7c4; border-radius: 8px; padding: 2px 10px; font-weight: 700; margin-left: 6px; }
 .codi-dialeg { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 600; }
 
 /* ---------- Aula ---------- */
@@ -138,6 +142,7 @@ td.cel:hover { outline: 3px solid #f2b632; outline-offset: -3px; }
   <select id="sel-grup" aria-label="Grup"></select>
   <select id="sel-sessio" aria-label="Sessió"></select>
   <span class="xip" id="xip-estat">—</span>
+  <button class="boto clar" id="b-vista">Veure com l'alumne</button>
   <div class="pestanyes" role="tablist">
     <button class="pestanya" role="tab" data-p="aula" aria-selected="true">Aula</button>
     <button class="pestanya" role="tab" data-p="notes" aria-selected="false">Notes</button>
@@ -167,6 +172,7 @@ td.cel:hover { outline: 3px solid #f2b632; outline-offset: -3px; }
           <button class="boto gran fosc" id="b-tanca">Tanca la sessió</button>
           <button class="boto gran clar" id="b-projeccio">Projecció ↗</button>
           <button class="boto gran clar" id="b-entrar">Projecta: com entrar</button>
+          <button class="boto gran clar" id="b-so" title="Un so quan un nen demana ajuda o vol ensenyar-ho">So: sí</button>
         </div>
       </div>
       <div class="aula">
@@ -267,6 +273,7 @@ const PIN_NOMS = { sol: 'Sol', lluna: 'Lluna', estrella: 'Estrella', peix: 'Peix
 <script>
 'use strict';
 const URL_ADMIN = <?!= urlAdmin ?>;
+const PRESENTACIO = {"S1":{"paraula":"Codis","demo":["Un codi són quadrats de colors enganxats, dins la línia.","Es pinten en el sentit de la fletxa, sense blanc entremig.","Pinto LENT a la casella 1 i ho mirem: l'Ozobot va més a poc a poc."],"dir":["Primer, calibrar: al cercle negre fins que faci llum verda.","Cadascú té el seu codi (Tornado, Ziga-zaga o Turbo): surt al Chromebook.","La xuleta és al botó «Codis» i a la pissarra."]},"S2":{"paraula":"Seqüències","demo":["BEGIN a dalt, END a baix, totes les cartes en una columna.","STEP i el número 3 fa el mateix que tres STEP.","La dreta és la del Scottie: posa't al seu lloc. Escanejo un programa i el veiem."],"dir":["Els reptes de l'app es fan per ordre i us aneu tornant: cadascú té els seus números.","3 estrelles vol dir el programa més curt.","Qui no programa, mira i ajuda parlant."]},"S3":{"paraula":"Decisions","demo":["Dibuixo una T amb el retolador negre gruixut, amb angles rectes.","Sense codi, a la T l'Ozobot tria a l'atzar (ho provem 3 vegades).","Pinto el codi de la dreta 3 cm abans de la T: ara sempre gira a la dreta."],"dir":["Cadascú té la seva meta: a l'esquerra, recte o a la dreta.","El codi de direcció va abans de la cruïlla, en el sentit de la marxa.","Ha de funcionar 3 vegades seguides."]},"S4":{"paraula":"Mesura","demo":["Connecto el Dash al Blockly.","Enganxo «Forward 50» sota «When Start».","Davant del Dash a la línia, premo Start i mesurem: 50 cm. «I si la marca és a 70?»"],"dir":["El número de Forward són centímetres.","Es mesura sempre des del davant del Dash.","Si es passa, número més petit; si no arriba, més gran. Anar més ràpid no fa arribar més lluny."]},"S5":{"paraula":"Sensors","demo":["Les peces: hub, motor, sensor de color i cable al port.","Encenc el hub i el connecto a l'app.","Acosto molt el tiquet blau al sensor: la parada serveix."],"dir":["Primer muntar amb les instruccions de l'app, pas a pas.","El sensor veu el color de molt a prop.","Cadascú farà que serveixi amb el seu color."]},"S6":{"paraula":"Condicionals","demo":["Un bloc del sensor per a cada color.","Amb el vermell, el motor gira cap a un costat; amb el groc, cap a l'altre.","«I si li ensenyo el lila?» No ho provem: ho diran ells a la predicció."],"dir":["És la mateixa parada de la setmana passada, millorada.","Si el color no té bloc, la parada no fa res.","Cadascú té la seva parella de colors."]},"S7":{"paraula":"Esdeveniments","demo":["«Quan la tecla fletxa dreta es premi» i a sota «suma 10 a x».","Dibuixo la carretera i l'obstacle al fons.","Sota la bandera: «per sempre» → «si tocant el color … llavors» → «ves a x: y:»."],"dir":["Avui es creen els comptes de Scratch: usuari i contrasenya a la targeta.","La tecla fa una cosa quan la prems; la condició es mira tota l'estona.","En acabar: Fitxer → «Desa ara». La setmana que ve continuem aquest projecte."]},"S8":{"paraula":"Variables","demo":["Variables → «Crea una variable» → punts.","«Assigna a punts el valor 0» just sota la bandera.","«Augmenta punts en 1» dins del «si … llavors» que ho detecta."],"dir":["Obriu el vehicle de la setmana passada (Les Meves Coses).","Una variable és un lloc on el programa guarda un número que pot canviar.","Cadascú compta una cosa diferent: surt al Chromebook."]},"S9":{"paraula":"Autonomia","demo":["Mireu «La teva missió» al Chromebook: és la vostra eina.","Aneu a l'estació d'aquella eina.","El botó «Codis» us ensenya la xuleta de la vostra eina."],"dir":["Cadascú torna a l'eina que encara no té al carnet.","Qui les té totes, fa el repte final.","Avui la nota compta doble."]}};
 const AVIS = <?!= avis ?>;
 const A = { inici: null, grup: 'G1', sessio: 'S1', vista: 'aula', tauler: null, notes: null, missio: null, ocupat: false };
 const $ = id => document.getElementById(id);
@@ -328,6 +335,7 @@ function carregaAula() {
 function minuts(ms) { return ms ? Math.max(0, Math.round((Date.now() - ms) / 60000)) + ' min' : ''; }
 function pintaAula() {
   const t = A.tauler;
+  avisaCuesNoves(t);
   const f = t.fita;
   $('r-fita').textContent = f.ambN2 + ' / ' + f.objectiu + (f.assolida ? ' ✓' : '');
   $('r-fita-metre').style.width = Math.min(100, Math.round(f.ambN2 / Math.max(1, f.objectiu) * 100)) + '%';
@@ -573,6 +581,55 @@ crida('inici').then(i => {
   if (i.oberta) { A.grup = i.oberta.grup; A.sessio = i.oberta.sessio; }
   canviaVista('aula');
 });
+/* ---------- Veure com l'alumne + què cal dir en presentar la sessió ---------- */
+const general = t => String(t || '').replace(/\{teva:([^}]*)\}/g, '$1');
+$('b-vista').onclick = () => {
+  const s = A.sessio, m = A.inici.missions[s] || {}, p = PRESENTACIO[s] || { demo: [], dir: [] };
+  const url = String(A.inici.config.url_mon || '').trim();
+  const enllac = url ? url + (url.indexOf('?') >= 0 ? '&' : '?') + 'vista=' + s : '';
+  const vs = Object.keys(m.variants || {}).sort();
+  $('dialeg-cos').innerHTML = `<div class="presenta"><h2>${s} · ${esc(m.titol)}<span class="paraula">${esc(p.paraula || '')}</span></h2>
+    <h3>Frase per començar</h3><p class="frase">«${esc(general(m.frase))}»</p>
+    <h3>Demostració (10 minuts, amb la xuleta projectada)</h3><ol>${p.demo.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+    <h3>Què és important que diguis</h3><ul>${p.dir.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    ${vs.length ? `<h3>Les variants (cadascú la seva)</h3><ul>${vs.map(k => `<li><b>${esc(k)}</b> · ${esc(general(m.variants[k]))}</li>`).join('')}</ul>` : ''}
+    <h3>Les regles (una vegada, en veu alta)</h3><ul><li>Cadascú la seva missió.</li><li>Qui ajuda parla, no toca.</li><li>Dir «no me n'he sortit» està bé.</li></ul></div>
+    <div class="grup-botons" style="margin-top:14px;">${enllac ? `<a class="boto" href="${esc(enllac)}" target="_blank" rel="noopener">Obre el que veurà l'alumne ↗</a>` : `<p class="info">Per obrir la vista de l'alumne, escriu l'URL del món a Sessions («URL del món»).</p>`}
+    <button class="boto clar" data-tanca>Tanca</button></div>`;
+  $('dialeg').hidden = false;
+  $('dialeg-cos').querySelector('[data-tanca]').onclick = tancaModal;
+};
+
+/* ---------- So quan algú demana ajuda o vol ensenyar-ho (només al tauler del mestre) ---------- */
+let audio = null;
+try { A.ambSo = localStorage.getItem('robomon_so') !== 'no'; } catch (e) { A.ambSo = true; }
+const pintaBotoSo = () => { $('b-so').textContent = A.ambSo ? 'So: sí' : 'So: no'; };
+pintaBotoSo();
+$('b-so').onclick = () => { A.ambSo = !A.ambSo; try { localStorage.setItem('robomon_so', A.ambSo ? 'si' : 'no'); } catch (e) { /* res */ } pintaBotoSo(); if (A.ambSo) so('ajuda'); };
+/* El navegador només deixa sonar després d'un toc: el primer toc al tauler el desperta */
+document.addEventListener('pointerdown', () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { /* sense so */ } });
+function so(tipus) {
+  if (!A.ambSo) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = tipus === 'ajuda' ? [880, 660] : [660, 990];   /* ajuda: baixa · ensenyar-ho: puja */
+    notes.forEach((f, k) => {
+      const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + k * 0.22;
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+      o.connect(g); g.connect(audio.destination); o.start(t0); o.stop(t0 + 0.22);
+    });
+  } catch (e) { /* sense so */ }
+}
+function avisaCuesNoves(t) {
+  const clau = A.grup + '·' + A.sessio, ara = { ajuda: t.cues.ajuda.map(x => x.id), demo: t.cues.demo.map(x => x.id) };
+  const abans = A.cuesAbans && A.cuesAbans.clau === clau ? A.cuesAbans : null;
+  A.cuesAbans = { clau: clau, ajuda: ara.ajuda, demo: ara.demo };
+  if (!abans) return;
+  if (ara.ajuda.some(id => abans.ajuda.indexOf(id) < 0)) so('ajuda');
+  else if (ara.demo.some(id => abans.demo.indexOf(id) < 0)) so('demo');
+}
+
 setInterval(() => {
   if (A.vista !== 'aula' || !$('dialeg').hidden || document.hidden || !A.inici) return;
   const c = calendari(A.grup, A.sessio);

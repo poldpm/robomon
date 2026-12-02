@@ -78,7 +78,7 @@ async function revisa(pagina, nom, opcions = {}) {
     const de = document.documentElement;
     if (op.senseScroll && (de.scrollHeight > vh + 1 || de.scrollWidth > vw + 1)) errors.push(`scroll: ${de.scrollWidth}×${de.scrollHeight}`);
     const visible = el => { const s = getComputedStyle(el); const b = el.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0 && el.offsetParent !== null; };
-    const tot = [...document.querySelectorAll('body *')].filter(el => !(el instanceof SVGElement) && visible(el));
+    const tot = [...document.querySelectorAll('body *')].filter(el => !(el instanceof SVGElement) && visible(el) && !el.closest('[data-nomes-mestre]'));
     tot.forEach(el => {
       const b = el.getBoundingClientRect();
       if (op.senseScroll && (b.bottom > vh + 1 || b.right > vw + 1)) errors.push(`fora de pantalla: ${el.tagName}.${el.className} ${el.id} (${Math.round(b.right)},${Math.round(b.bottom)})`);
@@ -100,7 +100,7 @@ async function revisa(pagina, nom, opcions = {}) {
       }
     });
     if (op.botoMin) document.querySelectorAll('button').forEach(b => {
-      if (!visible(b)) return;
+      if (!visible(b) || b.closest('[data-nomes-mestre]')) return;
       const r = b.getBoundingClientRect();
       if (r.width < op.botoMin || r.height < op.botoMin) errors.push(`botó petit ${Math.round(r.width)}×${Math.round(r.height)}: «${b.textContent.trim().slice(0, 30)}»`);
     });
@@ -379,6 +379,54 @@ const puts = cr.filter(c => c.recurs === 'deployments' && c.metode === 'PUT');
 ok(puts.map(c => c.dep).sort().join() === 'D-ADM,D-MON,D-MON-B2' && puts.every(c => c.cos.deploymentConfig.versionNumber === 11), 'S\'actualitzen tots els desplegaments (també el del Pla B2) i no el HEAD');
 ok(admin('estatVersio').dades.installada === 'abcdef1234567890', 'Queda apuntada la versió instal·lada');
 ok(JSON.parse(readFileSync(join(ARREL, 'apps-script/admin/appsscript.json'), 'utf8')).oauthScopes.includes('https://www.googleapis.com/auth/script.projects'), 'El manifest de l\'administrador demana permís per a l\'API d\'Apps Script');
+
+console.log('\n12c · Veure com l\'alumne (vista prèvia del mestre)');
+admin('configura', { clau: 'url_mon', valor: BASE + '/mon?usuari=' + encodeURIComponent(MESTRE) });
+await mestre.reload();
+await mestre.waitForSelector('#b-vista');
+await mestre.waitForSelector('.targeta');
+await mestre.evaluate(() => { window.__sons = []; window.so = t => window.__sons.push(t); });
+alumne(10, 'registra', { esdeveniments: [{ t: 'ajuda', v: '', s: 'S1' }] });
+await mestre.evaluate(() => carregaAula());
+await mestre.waitForTimeout(500);
+ok((await mestre.evaluate(() => window.__sons)).includes('ajuda'), 'El tauler fa so quan un nen demana ajuda');
+alumne(11, 'registra', { esdeveniments: [{ t: 'demo', v: '2', s: 'S1' }] });
+await mestre.evaluate(() => carregaAula());
+await mestre.waitForTimeout(500);
+ok((await mestre.evaluate(() => window.__sons)).includes('demo'), '…i un altre so quan un nen vol ensenyar-ho');
+const regAbans = mon.full.getSheetByName('REGISTRE').getLastRow(), progAbans = JSON.stringify(mon.full.getSheetByName('PROGRES').dades);
+const calAbans = JSON.stringify(mon.full.getSheetByName('CALENDARI').dades);
+await mestre.selectOption('#sel-sessio', 'S3');
+await mestre.click('#b-vista');
+await espera(mestre, '.presenta');
+await revisa(mestre, '27-admin-veure-com-alumne', { senseScroll: false, lletraMin: 14.6 });
+ok((await mestre.textContent('.presenta')).includes('Decisions') && (await mestre.textContent('.presenta')).includes('Dibuixo una T'), 'El tauler diu què cal dir en presentar la sessió (paraula, demostració, missatges)');
+const enllacVista = await mestre.getAttribute('.presenta + .grup-botons a', 'href') || await mestre.getAttribute('#dialeg-cos a.boto', 'href');
+ok(/vista=S3/.test(enllacVista), 'L\'enllaç obre el món en vista prèvia de la S3');
+await mestre.click('#dialeg-cos [data-tanca]');
+const vista = await (await nav.newContext({ viewport: VP_CHROMEBOOK })).newPage();
+vista.on('pageerror', e => { fallades++; console.log('  ✗ Error JS (vista): ' + e.message); });
+await vista.goto(enllacVista);
+await espera(vista, '#p-mapa');
+ok(await vista.isVisible('#barra-vista'), 'La vista prèvia s\'obre al mapa amb la barra del mestre');
+await vista.click('#boto-missio');
+await espera(vista, '#p-missio');
+await revisa(vista, '71-vista-previa-missio', REVISA_MON);
+await vista.click('[data-vista="n1"]');
+await vista.waitForSelector('#m-cos .tria');
+ok(/T, l'Ozobot ha d'anar/.test(await vista.textContent('#m-pregunta')), 'Botó «Nivell 1 fet»: salta al pla del nivell 2');
+await vista.selectOption('#vista-variant', 'C');
+await vista.click('[data-vista="n1"]');
+await vista.waitForSelector('#m-cos .tria');
+ok((await vista.textContent('#m-pregunta')).includes('a la DRETA'), 'Canviar la variant canvia la consigna (C: a la DRETA)');
+await vista.click('[data-vista="sortida"]');
+await espera(vista, '#p-sortida');
+await vista.click('#sortida-cos .tria[data-v="a"]');
+await vista.waitForTimeout(400);
+ok(JSON.stringify(mon.full.getSheetByName('PROGRES').dades) === progAbans && JSON.stringify(mon.full.getSheetByName('CALENDARI').dades) === calAbans, 'La vista prèvia no desa res ni toca el calendari (la sessió real continua oberta)');
+const htmlAlumne = await fetch(BASE + '/mon?usuari=' + encodeURIComponent(correu(2)) + '&vista=S3').then(r => r.text());
+ok(!htmlAlumne.includes('"pla":"vista"'), 'Un alumne no pot obrir la vista prèvia');
+await vista.context().close();
 
 console.log('\n13 · Mode prova i noms genèrics');
 const ctxT = await nav.newContext({ viewport: VP_CHROMEBOOK });

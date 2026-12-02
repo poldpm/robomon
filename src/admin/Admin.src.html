@@ -53,6 +53,10 @@ a.boto { display: inline-flex; align-items: center; text-decoration: none; font:
 .diagnosi { max-width: 1240px; background: var(--blanc); border: 1px solid var(--vora); border-radius: 12px; padding: 12px 16px; line-height: 1.45; }
 .diagnosi p { margin: 0 0 8px; }
 .diagnosi ul { margin: 0 0 8px; padding-left: 22px; }
+.presenta h3 { margin: 14px 0 4px; font-size: 18px; }
+.presenta ol, .presenta ul { margin: 0; padding-left: 22px; line-height: 1.45; }
+.presenta .frase { font-size: 19px; font-weight: 600; margin: 4px 0 0; }
+.presenta .paraula { display: inline-block; background: #f6e7c4; border-radius: 8px; padding: 2px 10px; font-weight: 700; margin-left: 6px; }
 .codi-dialeg { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 600; }
 
 /* ---------- Aula ---------- */
@@ -128,6 +132,7 @@ td.cel:hover { outline: 3px solid #f2b632; outline-offset: -3px; }
   <select id="sel-grup" aria-label="Grup"></select>
   <select id="sel-sessio" aria-label="Sessió"></select>
   <span class="xip" id="xip-estat">—</span>
+  <button class="boto clar" id="b-vista">Veure com l'alumne</button>
   <div class="pestanyes" role="tablist">
     <button class="pestanya" role="tab" data-p="aula" aria-selected="true">Aula</button>
     <button class="pestanya" role="tab" data-p="notes" aria-selected="false">Notes</button>
@@ -157,6 +162,7 @@ td.cel:hover { outline: 3px solid #f2b632; outline-offset: -3px; }
           <button class="boto gran fosc" id="b-tanca">Tanca la sessió</button>
           <button class="boto gran clar" id="b-projeccio">Projecció ↗</button>
           <button class="boto gran clar" id="b-entrar">Projecta: com entrar</button>
+          <button class="boto gran clar" id="b-so" title="Un so quan un nen demana ajuda o vol ensenyar-ho">So: sí</button>
         </div>
       </div>
       <div class="aula">
@@ -248,6 +254,7 @@ td.cel:hover { outline: 3px solid #f2b632; outline-offset: -3px; }
 <script>
 'use strict';
 const URL_ADMIN = /*@@URL_ADMIN@@*/;
+const PRESENTACIO = /*@@PRESENTACIO@@*/;
 const AVIS = /*@@AVIS@@*/;
 const A = { inici: null, grup: 'G1', sessio: 'S1', vista: 'aula', tauler: null, notes: null, missio: null, ocupat: false };
 const $ = id => document.getElementById(id);
@@ -309,6 +316,7 @@ function carregaAula() {
 function minuts(ms) { return ms ? Math.max(0, Math.round((Date.now() - ms) / 60000)) + ' min' : ''; }
 function pintaAula() {
   const t = A.tauler;
+  avisaCuesNoves(t);
   const f = t.fita;
   $('r-fita').textContent = f.ambN2 + ' / ' + f.objectiu + (f.assolida ? ' ✓' : '');
   $('r-fita-metre').style.width = Math.min(100, Math.round(f.ambN2 / Math.max(1, f.objectiu) * 100)) + '%';
@@ -554,6 +562,55 @@ crida('inici').then(i => {
   if (i.oberta) { A.grup = i.oberta.grup; A.sessio = i.oberta.sessio; }
   canviaVista('aula');
 });
+/* ---------- Veure com l'alumne + què cal dir en presentar la sessió ---------- */
+const general = t => String(t || '').replace(/\{teva:([^}]*)\}/g, '$1');
+$('b-vista').onclick = () => {
+  const s = A.sessio, m = A.inici.missions[s] || {}, p = PRESENTACIO[s] || { demo: [], dir: [] };
+  const url = String(A.inici.config.url_mon || '').trim();
+  const enllac = url ? url + (url.indexOf('?') >= 0 ? '&' : '?') + 'vista=' + s : '';
+  const vs = Object.keys(m.variants || {}).sort();
+  $('dialeg-cos').innerHTML = `<div class="presenta"><h2>${s} · ${esc(m.titol)}<span class="paraula">${esc(p.paraula || '')}</span></h2>
+    <h3>Frase per començar</h3><p class="frase">«${esc(general(m.frase))}»</p>
+    <h3>Demostració (10 minuts, amb la xuleta projectada)</h3><ol>${p.demo.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+    <h3>Què és important que diguis</h3><ul>${p.dir.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    ${vs.length ? `<h3>Les variants (cadascú la seva)</h3><ul>${vs.map(k => `<li><b>${esc(k)}</b> · ${esc(general(m.variants[k]))}</li>`).join('')}</ul>` : ''}
+    <h3>Les regles (una vegada, en veu alta)</h3><ul><li>Cadascú la seva missió.</li><li>Qui ajuda parla, no toca.</li><li>Dir «no me n'he sortit» està bé.</li></ul></div>
+    <div class="grup-botons" style="margin-top:14px;">${enllac ? `<a class="boto" href="${esc(enllac)}" target="_blank" rel="noopener">Obre el que veurà l'alumne ↗</a>` : `<p class="info">Per obrir la vista de l'alumne, escriu l'URL del món a Sessions («URL del món»).</p>`}
+    <button class="boto clar" data-tanca>Tanca</button></div>`;
+  $('dialeg').hidden = false;
+  $('dialeg-cos').querySelector('[data-tanca]').onclick = tancaModal;
+};
+
+/* ---------- So quan algú demana ajuda o vol ensenyar-ho (només al tauler del mestre) ---------- */
+let audio = null;
+try { A.ambSo = localStorage.getItem('robomon_so') !== 'no'; } catch (e) { A.ambSo = true; }
+const pintaBotoSo = () => { $('b-so').textContent = A.ambSo ? 'So: sí' : 'So: no'; };
+pintaBotoSo();
+$('b-so').onclick = () => { A.ambSo = !A.ambSo; try { localStorage.setItem('robomon_so', A.ambSo ? 'si' : 'no'); } catch (e) { /* res */ } pintaBotoSo(); if (A.ambSo) so('ajuda'); };
+/* El navegador només deixa sonar després d'un toc: el primer toc al tauler el desperta */
+document.addEventListener('pointerdown', () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { /* sense so */ } });
+function so(tipus) {
+  if (!A.ambSo) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = tipus === 'ajuda' ? [880, 660] : [660, 990];   /* ajuda: baixa · ensenyar-ho: puja */
+    notes.forEach((f, k) => {
+      const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + k * 0.22;
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+      o.connect(g); g.connect(audio.destination); o.start(t0); o.stop(t0 + 0.22);
+    });
+  } catch (e) { /* sense so */ }
+}
+function avisaCuesNoves(t) {
+  const clau = A.grup + '·' + A.sessio, ara = { ajuda: t.cues.ajuda.map(x => x.id), demo: t.cues.demo.map(x => x.id) };
+  const abans = A.cuesAbans && A.cuesAbans.clau === clau ? A.cuesAbans : null;
+  A.cuesAbans = { clau: clau, ajuda: ara.ajuda, demo: ara.demo };
+  if (!abans) return;
+  if (ara.ajuda.some(id => abans.ajuda.indexOf(id) < 0)) so('ajuda');
+  else if (ara.demo.some(id => abans.demo.indexOf(id) < 0)) so('demo');
+}
+
 setInterval(() => {
   if (A.vista !== 'aula' || !$('dialeg').hidden || document.hidden || !A.inici) return;
   const c = calendari(A.grup, A.sessio);
