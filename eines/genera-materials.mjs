@@ -254,7 +254,7 @@ function genera(s) {
   <table>
     <tr><th style="width:24mm">Hora</th><th>Què passa</th><th style="width:40mm">Pantalla</th></tr>
     <tr><td>14:55–15:03</td><td>Desplegament. <b>Represa</b> (una frase, a la pàgina 4 de la sessió anterior).</td><td>Projecció</td></tr>
-    <tr><td>15:03–15:08</td><td>Entrar a RoboMón (codi de classe i PIN de dibuixos).</td><td>Chromebook</td></tr>
+    <tr><td>15:03–15:08</td><td>Entrar a RoboMón (amb el seu compte; si demana el codi de la pissarra, el codi i el seu nom: el Chromebook ja els recorda).</td><td>Chromebook</td></tr>
     <tr><td>15:08–15:18</td><td><b>Demostració.</b> ${d.demo}</td><td>Projecció (xuleta)</td></tr>
     <tr><td>15:18–16:12</td><td><b>Treball.</b> L'app els porta pas a pas: ${d.treball}</td><td>Robot / pantalla</td></tr>
     <tr><td>16:12–16:22</td><td>Al tauler: <b>Targeta de sortida</b>. Responen 2 preguntes.</td><td>Chromebook</td></tr>

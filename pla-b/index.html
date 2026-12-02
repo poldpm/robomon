@@ -165,10 +165,6 @@ h2 { font-size: 26px; margin: 0; line-height: 1.2; letter-spacing: -0.01em; }
   background: var(--superficie); box-shadow: var(--ombra), inset 0 0 0 2px var(--vora); }
 .teclat { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
 .teclat .boto { min-width: 0; font-size: 32px; }
-.pin-caselles { display: flex; gap: 14px; justify-content: center; }
-.pin-caselles .forat { width: 92px; height: 92px; border-radius: 18px; background: var(--superficie); padding: 10px;
-  box-shadow: inset 0 0 0 2px var(--vora); display: flex; align-items: center; justify-content: center; }
-.pin-caselles .forat img { width: 100%; height: 100%; object-fit: contain; }
 .missatge { font-size: 23px; font-weight: 600; text-align: center; min-height: 32px; margin: 0; }
 .centre { text-align: center; }
 .fet-gran { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
@@ -260,36 +256,8 @@ h2 { font-size: 26px; margin: 0; line-height: 1.2; letter-spacing: -0.01em; }
     <section class="pantalla" id="p-nom" hidden>
       <h1>Qui ets?</h1>
       <div class="graella" id="noms" style="grid-template-columns: repeat(5, 1fr);"></div>
+      <p class="missatge" id="nom-missatge"></p>
       <div class="botons" style="flex:0 0 auto"><button class="boto clar petit" id="nom-enrere" style="flex:0 0 auto">Enrere</button></div>
-    </section>
-
-    <!-- PIN: ENTRAR o CREAR -->
-    <section class="pantalla" id="p-pin" hidden>
-      <div style="display:grid; grid-template-columns: 1fr 1.25fr; gap: 24px; flex: 1 1 auto; min-height: 0;">
-        <div style="display:flex; flex-direction:column; gap:18px; justify-content:center;">
-          <h1 id="pin-titol">Tria els teus 3 dibuixos</h1>
-          <div class="pin-caselles" style="justify-content:flex-start;"><div class="forat" id="pin-0"></div><div class="forat" id="pin-1"></div><div class="forat" id="pin-2"></div></div>
-          <p class="missatge" id="pin-missatge" style="text-align:left;"></p>
-          <div class="botons" style="flex:0 0 auto;">
-            <button class="boto clar petit" id="pin-enrere" style="flex:0 0 auto">Enrere</button>
-            <button class="boto clar petit" id="pin-esborra" style="flex:0 0 auto">Torna a començar</button>
-          </div>
-        </div>
-        <div class="graella" id="pin-graella" style="grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr;"></div>
-      </div>
-    </section>
-
-    <!-- PIN: RECORDA -->
-    <section class="pantalla" id="p-recorda" hidden>
-      <div class="fet-gran">
-        <h1>Aquesta és la teva clau secreta</h1>
-        <div class="pin-caselles" id="recorda-dibuixos"></div>
-        <p class="text">Recorda aquests 3 dibuixos, en aquest ordre.</p>
-        <div class="botons" style="width: 640px;">
-          <button class="boto clar" id="recorda-canvia">Vull canviar-los</button>
-          <button class="boto si" id="recorda-ok">D'acord</button>
-        </div>
-      </div>
     </section>
 
     <!-- AVATAR -->
@@ -946,7 +914,6 @@ function buidaCua() {
 function aplicaLocal(ev) {
   const a = S.estat && S.estat.avui;
   if (ev.t === 'avatar') { S.estat.alumne.avatar = ev.v; return; }
-  if (ev.t === 'pin') { S.estat.alumne.tePin = true; return; }
   if (!a || (ev.s && ev.s !== a.sessio)) return;
   const p = a.progres;
   switch (ev.t) {
@@ -1020,7 +987,6 @@ function decideix() {
   recuperaBustia();
   if (S.cua.length) buidaCua();
   if (!e.alumne.avatar) return obreAvatar();
-  if (!e.alumne.tePin) return obrePin('crea');
   const a = e.avui;
   if (a && a.missio && a.estat === 'sortida' && !sortidaFeta()) return obreSortida();
   obreMapa();
@@ -1233,54 +1199,8 @@ function obreAvatar() {
   g.innerHTML = COMPANYS.map((nom, i) => `<button class="tria" data-i="${i}"><span class="dibuix">${avatarHTML('c' + i + '-a0')}</span><span class="etiqueta">${nom}</span></button>`).join('');
   g.querySelectorAll('.tria').forEach(b => b.addEventListener('click', () => {
     envia('avatar', 'c' + b.dataset.i + '-a0');
-    if (!S.estat.alumne.tePin) obrePin('crea'); else decideix();
+    decideix();
   }));
-}
-
-/* ---------- PIN de 3 dibuixos ---------- */
-function obrePin(mode) {
-  S.pinMode = mode; S.pin = [];
-  mostra('p-pin');
-  $('pin-titol').textContent = mode === 'crea' ? 'Tria 3 dibuixos. Seran la teva clau secreta.'
-    : 'Hola, ' + (S.alumneB ? S.alumneB.nom : '') + '! Toca els teus 3 dibuixos. Si el mestre te\'ls ha esborrat, tria\'n 3 de nous.';
-  $('pin-missatge').textContent = '';
-  $('pin-enrere').hidden = mode === 'crea';
-  const g = $('pin-graella');
-  g.innerHTML = ORDRE_PIN.map(k => `<button class="tria" data-k="${k}"><span class="dibuix">${PIN[k][1]}</span><span class="etiqueta">${PIN[k][0]}</span></button>`).join('');
-  g.querySelectorAll('.tria').forEach(b => b.addEventListener('click', () => triaPin(b.dataset.k)));
-  pintaPin();
-}
-function pintaPin() {
-  for (let i = 0; i < 3; i++) $('pin-' + i).innerHTML = S.pin[i] ? PIN[S.pin[i]][1] : '';
-  $('pin-graella').querySelectorAll('.tria').forEach(b => { b.disabled = S.pin.indexOf(b.dataset.k) >= 0; });
-}
-function triaPin(k) {
-  if (S.pin.length >= 3 || S.pin.indexOf(k) >= 0) return;
-  S.pin.push(k); pintaPin();
-  if (S.pin.length < 3) return;
-  const pin = S.pin.join('-');
-  if (S.pinMode === 'crea') return obreRecorda(pin);
-  $('pin-missatge').textContent = 'Comprovant…';
-  crida('entraPin', { codi: S.codi, id: S.alumneB.id, pin: pin }).then(r => {
-    if (r && r.ok) {
-      S.testimoni = r.dades.testimoni;
-      desaTestimoni(S.testimoni);
-      S.estat = ambVariant(r.dades.estat);
-      if (r.dades.nou) return obreRecorda(pin, true);   /* codi nou (primer dia o reiniciat pel mestre) */
-      return decideix();
-    }
-    S.pin = []; pintaPin();
-    const motiu = r && r.motiu;
-    $('pin-missatge').textContent = motiu === 'massa-intents' ? 'Avisa el mestre.' : motiu === 'codi' ? 'El codi ha canviat. Torna a començar.' : 'No són aquests. Torna-ho a provar.';
-    if (motiu === 'codi') setTimeout(() => { mostra('p-codi'); preparaCodi(); }, 1500);
-  }).catch(() => { S.pin = []; pintaPin(); $('pin-missatge').textContent = 'No hi ha connexió. Torna-ho a provar.'; });
-}
-function obreRecorda(pin, jaDesat) {
-  mostra('p-recorda');
-  $('recorda-dibuixos').innerHTML = pin.split('-').map(k => `<div class="forat" style="border-style:solid; width:140px; height:140px;">${PIN[k][1]}</div>`).join('');
-  $('recorda-ok').onclick = () => { if (!jaDesat) envia('pin', pin); decideix(); };
-  $('recorda-canvia').hidden = !!jaDesat;   /* pel Pla B ja és desat: si cal canviar-lo, el mestre el reinicia */
-  $('recorda-canvia').onclick = () => obrePin('crea');
 }
 
 /* ---------- Pla B: codi de la pissarra + nom ---------- */
@@ -1313,7 +1233,22 @@ function obreNoms() {
   const n = S.nomsB.length;
   g.style.gridTemplateColumns = `repeat(${n > 15 ? 5 : 4}, 1fr)`;
   g.innerHTML = S.nomsB.map((a, i) => `<button class="tria" data-i="${i}"><span class="etiqueta" style="font-size:24px;">${esc(a.nom)}</span></button>`).join('');
-  g.querySelectorAll('.tria').forEach(b => b.addEventListener('click', () => { S.alumneB = S.nomsB[+b.dataset.i]; obrePin('entra'); }));
+  $('nom-missatge').textContent = '';
+  g.querySelectorAll('.tria').forEach(b => b.addEventListener('click', () => entraB(S.nomsB[+b.dataset.i])));
+}
+/* Pla B: codi de la pissarra + el seu nom, i a dins (sense dibuixos). El Chromebook el recordarà. */
+function entraB(alumne) {
+  S.alumneB = alumne;
+  $('nom-missatge').textContent = 'Entrant…';
+  crida('entra', { codi: S.codi, id: alumne.id }).then(r => {
+    if (r && r.ok) {
+      S.testimoni = r.dades.testimoni;
+      desaTestimoni(S.testimoni);
+      S.estat = ambVariant(r.dades.estat);
+      return decideix();
+    }
+    $('nom-missatge').textContent = r && r.motiu === 'codi' ? 'El codi ha canviat. Torna a començar.' : 'Avisa el mestre.';
+  }).catch(() => { $('nom-missatge').textContent = 'No hi ha connexió. Torna-ho a provar.'; });
 }
 
 /* ---------- Mode prova (només el compte del mestre) ---------- */
@@ -1372,8 +1307,6 @@ $('m-banner-cancela').onclick = () => { envia('cancela', ''); pintaMissio(); };
 $('encallat-enrere').onclick = () => { mostra('p-missio'); pintaMissio(); };
 $('pista-torna').onclick = () => { mostra('p-missio'); pintaMissio(); };
 $('pista-ajuda').onclick = () => { envia('ajuda', ''); mostra('p-missio'); pintaMissio(); };
-$('pin-esborra').onclick = () => { S.pin = []; pintaPin(); $('pin-missatge').textContent = ''; };
-$('pin-enrere').onclick = () => obreNoms();
 $('nom-enrere').onclick = () => { mostra('p-codi'); preparaCodi(); };
 $('boto-nosoc').onclick = () => { S.estat = null; perdIdentitat(); };
 $('prova-plab').onclick = () => { S.simula = null; mostra('p-codi'); preparaCodi(); };

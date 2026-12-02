@@ -79,7 +79,7 @@ segon programa que es podreix: és el mateix provat per un altre cable.
 I la idea més important de totes: **la sessió no depèn del Chromebook del nen.** La nota surt de
 la teva validació. Si el món no carrega, la sessió es fa igual (Pla C) i tu ho omples des del tauler.
 
-Pla B: el PIN de 3 imatges (de 9) es crea a la sessió 1. Límit de 5 intents per alumne i hora.
+Pla B: codi de la pissarra + el seu nom (sense dibuixos des del 2/12/2026: als nens no els funcionava). El Chromebook el recorda; «No sóc jo» per sortir i, al tauler, «Fes-lo sortir del Chromebook».
 La llista de noms només es mostra amb la sessió oberta i el codi de classe del dia. **El B2
 (punt anònim) cal comentar-lo amb el DPD** abans de fer-lo servir.
 

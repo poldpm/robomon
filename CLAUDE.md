@@ -16,3 +16,4 @@
 - Per redactar o revisar una missió (S2–S9): skill `missio-taller`.
 - **Fulls impresos dels alumnes** (xuletes, cartes de repte, fulls de camí/circuit, targetes): norma de l'escola (skill `maquetacio-escorial`): capçalera oficial (Nom i Cognoms · Data · logo Vedruna · TÍTOL · Curs) amb `data-capcalera`, Nunito, número a baix a la dreta, blanc i negre tret que el color faci falta (codis, blocs). Icona de RoboMón en negre a dalt a la dreta del contingut. Els fulls del mestre, en Nunito sense capçalera.
 - **Veure com l'alumne** (tauler): vista prèvia del món amb `?vista=SN` només per al compte del mestre; no desa res ni toca el calendari. Què cal dir en presentar cada sessió: `src/comu/presentacio.json`.
+- **Sense codi de dibuixos** (en Pol, 2/12/2026: als nens no els funcionava). Pla B = codi de la pissarra + el seu nom. El Chromebook el recorda («No sóc jo» per sortir); al tauler, «Fes-lo sortir del Chromebook» (reinicia la clau interna de la columna `pin`).

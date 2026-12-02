@@ -90,7 +90,7 @@ Tot viu a Google Apps Script i a un Google Sheet de la unitat compartida del cen
 3. L'enllaç del Pla B2 per als alumnes és:
    `https://poldpm.github.io/robomon/pla-b/?api=` + la URL del pas 2
 4. Prova-ho en una **finestra d'incògnit**: et demanarà el codi de 4 xifres que surt al tauler.
-5. ⚠️ Abans de fer-lo servir amb alumnes, comenta'l amb el **DPD**: és un punt d'entrada anònim (protegit per codi + PIN).
+5. ⚠️ Abans de fer-lo servir amb alumnes, comenta'l amb el **DPD**: és un punt d'entrada anònim (protegit pel codi de la pissarra, que canvia a cada sessió).
 
 ### 6 · Abans del dimecres 11 de novembre
 

@@ -9,9 +9,8 @@
  * ============================================================
  */
 
-var ACCIONS_PUBLIQUES = ['llistaNoms', 'entraPin'];          // no cal estar identificat
+var ACCIONS_PUBLIQUES = ['llistaNoms', 'entra'];          // no cal estar identificat
 var ACCIONS_ALUMNE = ['estat', 'registra'];                   // cal ser un alumne
-var DIBUIXOS_PIN = ['sol', 'lluna', 'estrella', 'peix', 'arbre', 'casa', 'poma', 'nuvol', 'flor'];
 
 function doGet(e) {
   var t = HtmlService.createTemplateFromFile('Mon');
@@ -48,7 +47,7 @@ function api(accio, args, testimoni) {
   args = args || {};
   try {
     if (accio === 'llistaNoms') return { ok: true, dades: llistaNoms_(args.codi) };
-    if (accio === 'entraPin') return entraPin_(args);
+    if (accio === 'entra') return entra_(args);
     if (ACCIONS_ALUMNE.indexOf(accio) < 0) return { ok: false, motiu: 'accio' };
     var qui = identitat_(testimoni, args.simula);
     if (!qui || !qui.id) return { ok: false, motiu: 'identitat' };
@@ -233,63 +232,34 @@ function llistaNoms_(codi) {
   return { correcte: true, noms: noms };
 }
 
-/** Té un PIN de debò? («reiniciat» = el mestre l'ha esborrat i se'n pot triar un de nou) */
-function tePin_(a) { return /^h/.test(String(a.pin || '')); }
-
-function hashPin_(id, pin) {
-  var sal = String(config_().sal || 'taller3r');
-  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, id + ':' + pin + ':' + sal, Utilities.Charset.UTF_8);
-  return 'h' + bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
-}
-
-function pinValid_(pin) {
-  var p = String(pin || '').split('-');
-  return p.length === 3 && p.every(function (x) { return DIBUIXOS_PIN.indexOf(x) >= 0; });
-}
-
 /**
- * Entrada pel Pla B. Un sol tipus de resposta per a alumne inexistent o PIN equivocat (no es pot endevinar qui hi ha).
- * Un PIN NOU només es pot triar a la sessió S1 o si el mestre l'ha reiniciat (pin = «reiniciat»).
+ * Entrada pel Pla B: codi de la pissarra + el seu nom. Sense dibuixos (en Pol: als nens no els funcionava).
+ * La columna «pin» del full guarda ara una clau d'accés interna: si el mestre fa sortir l'alumne (la reinicia),
+ * el Chromebook que el recordava deixa de valer.
  */
-function entraPin_(args) {
-  var id = String(args.id || '').slice(0, 10), pin = String(args.pin || '');
+function entra_(args) {
+  var id = String(args.id || '').slice(0, 10);
   var r = comprovaCodi_(args.codi);
   if (r && r.bloquejat) return { ok: false, motiu: 'massa-intents' };
   if (!r) return { ok: false, motiu: 'codi' };
   var s = r.sessio;
-  if (!pinValid_(pin)) return { ok: false, motiu: 'pin' };
-
   return ambBloqueig_(function () {
-    var cache = CacheService.getScriptCache();
-    var clauIntents = 'pin_intents_' + id;
-    var intents = Number(cache.get(clauIntents) || 0);           // llegit i comptat DINS del pany
-    var falla = function () { cache.put(clauIntents, String(intents + 1), 3600); return { ok: false, motiu: 'pin' }; };
-
     var d = llegeix_('ALUMNES');
     var i = -1;
     d.files.some(function (f, k) { if (String(f[d.idx.id_alumne]) === id) { i = k; return true; } return false; });
-    /* Si el mestre li ha reiniciat el codi, els intents fallits d'abans ja no compten */
-    var reiniciat = i >= 0 && String(d.files[i][d.idx.pin] || '') === 'reiniciat';
-    if (intents >= 5 && !reiniciat) return { ok: false, motiu: 'massa-intents' };
-    if (i < 0) return falla();
+    if (i < 0) return { ok: false, motiu: 'alumne' };
     var fila = d.files[i];
-    if (String(fila[d.idx.grup]) !== String(s.grup) || String(fila[d.idx.actiu]) === 'no') return falla();
-    var desat = String(fila[d.idx.pin] || '');
-    var hash = hashPin_(id, pin);
-    var nou = !/^h/.test(desat);
-    if (nou) {
-      if (String(s.sessio) !== 'S1' && desat !== 'reiniciat') return falla();
-      d.pestanya.getRange(i + 2, d.idx.pin + 1).setValue(hash);   // primer PIN
-      desaPinMestre_(id, pin);                                      // còpia llegible només per al mestre
-    } else if (desat !== hash) {
-      return falla();
+    if (String(fila[d.idx.grup]) !== String(s.grup) || String(fila[d.idx.actiu]) === 'no') return { ok: false, motiu: 'alumne' };
+    var clau = String(fila[d.idx.pin] || '');
+    if (!/^[hk]/.test(clau)) {                                     // sense clau o «reiniciat»: una de nova
+      clau = 'k' + Utilities.getUuid().replace(/-/g, '');
+      d.pestanya.getRange(i + 2, d.idx.pin + 1).setValue(clau);
     }
-    cache.remove(clauIntents);
     var testimoni = Utilities.getUuid();
-    cache.put('t_' + testimoni, id + '|' + hash.slice(0, 12), 6 * 3600);
-    desaDispositiu_(id, testimoni, hash.slice(0, 12));
-    afegeixFiles_('REGISTRE', [[new Date(), id, String(s.sessio), 'entrada-pin', '', 'alumne']]);
-    return { ok: true, dades: { testimoni: testimoni, estat: estatAlumne_(id), nou: nou } };
+    CacheService.getScriptCache().put('t_' + testimoni, id + '|' + clau.slice(0, 12), 6 * 3600);
+    desaDispositiu_(id, testimoni, clau.slice(0, 12));
+    afegeixFiles_('REGISTRE', [[new Date(), id, String(s.sessio), 'entrada-codi', '', 'alumne']]);
+    return { ok: true, dades: { testimoni: testimoni, estat: estatAlumne_(id) } };
   });
 }
 
@@ -357,7 +327,7 @@ function estatAlumne_(id) {
   }
 
   return {
-    alumne: { id: id, nom: String(alumne.nom_curt), avatar: String(alumne.avatar || ''), tePin: tePin_(alumne) },
+    alumne: { id: id, nom: String(alumne.nom_curt), avatar: String(alumne.avatar || ''), tePin: true },
     mon: mon_(cfg),
     zones: zones,
     carnet: carnet,
@@ -395,11 +365,6 @@ function registra_(id, esdeveniments) {
       if (ev.t === 'avatar' && /^c\d-a\d$/.test(String(ev.v))) {
         actualitzaAlumne_(id, 'avatar', String(ev.v));
         registre.push([new Date(), id, oberta ? String(oberta.sessio) : '', 'avatar', String(ev.v), 'alumne']);
-      }
-      if (ev.t === 'pin' && pinValid_(ev.v) && !tePin_(alumne)) {
-        actualitzaAlumne_(id, 'pin', hashPin_(id, String(ev.v)));
-        desaPinMestre_(id, String(ev.v));
-        registre.push([new Date(), id, oberta ? String(oberta.sessio) : '', 'pin-creat', '', 'alumne']);
       }
     });
 
@@ -482,14 +447,6 @@ function registra_(id, esdeveniments) {
     if (registre.length) afegeixFiles_('REGISTRE', registre);
     return estatAlumne_(id);
   });
-}
-
-/** El codi dels 3 dibuixos, llegible, a la columna pin_mestre del full (que només obre el mestre).
- *  Mai s'envia al navegador d'un alumne: només el llegeix l'administrador. */
-function desaPinMestre_(id, pin) {
-  if (!pinValid_(pin)) return;
-  asseguraColumna_('ALUMNES', 'pin_mestre');
-  actualitzaAlumne_(id, 'pin_mestre', pin);
 }
 
 function actualitzaAlumne_(id, columna, valor) {
