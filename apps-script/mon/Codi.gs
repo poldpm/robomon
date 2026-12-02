@@ -34,7 +34,7 @@ function doPost(e) {
   var resposta;
   try {
     var cos = JSON.parse(e.postData.contents);
-    resposta = api(cos.accio, cos.args, cos.testimoni);
+    resposta = api(cos.accio, cos.args, cos.testimoni, true);   // pàgina pública (Pla B2): sempre amb el codi de la pissarra
   } catch (err) {
     registraError_('doPost', err);
     resposta = { ok: false, motiu: 'error' };
@@ -43,11 +43,11 @@ function doPost(e) {
 }
 
 /** L'ÚNICA porta d'entrada des del navegador. */
-function api(accio, args, testimoni) {
+function api(accio, args, testimoni, viaPublica) {
   args = args || {};
   try {
     if (accio === 'llistaNoms') return { ok: true, dades: llistaNoms_(args.codi) };
-    if (accio === 'entra') return entra_(args);
+    if (accio === 'entra') return entra_(args, viaPublica === true);
     if (ACCIONS_ALUMNE.indexOf(accio) < 0) return { ok: false, motiu: 'accio' };
     var qui = identitat_(testimoni, args.simula);
     if (!qui || !qui.id) return { ok: false, motiu: 'identitat' };
@@ -164,6 +164,17 @@ function estatVistaPrevia_(sessio) {
   } };
 }
 
+/** Pla B1 (enllaç de l'escola, sense correu): si hi ha una sessió oberta, la llista de noms del seu grup, sense codi. */
+function planB_() {
+  var s = sessioOberta_();
+  if (!s) return { pla: 'B' };
+  var noms = objectes_('ALUMNES').filter(function (a) {
+    return String(a.grup) === String(s.grup) && String(a.actiu) !== 'no' && String(a.id_alumne);
+  }).map(function (a) { return { id: String(a.id_alumne), nom: String(a.nom_curt) }; })
+    .sort(function (x, y) { return x.nom.localeCompare(y.nom, 'ca'); });
+  return { pla: 'B', directe: true, noms: noms };
+}
+
 /** Per al diagnòstic del tauler: per què el món ha anat al Pla A o al Pla B. */
 function apuntaObertura_(motiu, correu) {
   try { afegeixFiles_('REGISTRE', [[new Date(), '', '', 'obertura', motiu, correu || '']]); } catch (e) { /* no cal aturar res */ }
@@ -171,7 +182,7 @@ function apuntaObertura_(motiu, correu) {
 
 function estatInicial_() {
   var correu = correuActiu_();
-  if (!correu) { apuntaObertura_('sense-correu'); return { pla: 'B' }; }   // no tenim correu → Pla B1
+  if (!correu) { apuntaObertura_('sense-correu'); return planB_(); }   // no tenim correu → Pla B1
   var cfg = config_();
   if (correu === String(cfg.correu_mestre || '').toLowerCase().trim()) {
     var proves = objectes_('ALUMNES').filter(function (a) { return /^A9\d\d$/.test(String(a.id_alumne)); })
@@ -179,7 +190,7 @@ function estatInicial_() {
     return { pla: 'prova', proves: proves };
   }
   var a = alumnePerCorreu_(correu);
-  if (!a) { apuntaObertura_('correu-desconegut', correu); return { pla: 'B', avis: 'correu-desconegut' }; }
+  if (!a) { apuntaObertura_('correu-desconegut', correu); var b = planB_(); b.avis = 'correu-desconegut'; return b; }
   apuntaObertura_('pla-a');
   return { pla: 'A', estat: estatAlumne_(String(a.id_alumne)) };
 }
@@ -237,12 +248,18 @@ function llistaNoms_(codi) {
  * La columna «pin» del full guarda ara una clau d'accés interna: si el mestre fa sortir l'alumne (la reinicia),
  * el Chromebook que el recordava deixa de valer.
  */
-function entra_(args) {
+function entra_(args, viaPublica) {
   var id = String(args.id || '').slice(0, 10);
-  var r = comprovaCodi_(args.codi);
-  if (r && r.bloquejat) return { ok: false, motiu: 'massa-intents' };
-  if (!r) return { ok: false, motiu: 'codi' };
-  var s = r.sessio;
+  var s;
+  if (args.directe && !viaPublica) {
+    s = sessioOberta_();                                   // enllaç de l'escola: sense codi, el grup de la sessió oberta
+    if (!s) return { ok: false, motiu: 'codi' };
+  } else {
+    var r = comprovaCodi_(args.codi);
+    if (r && r.bloquejat) return { ok: false, motiu: 'massa-intents' };
+    if (!r) return { ok: false, motiu: 'codi' };
+    s = r.sessio;
+  }
   return ambBloqueig_(function () {
     var d = llegeix_('ALUMNES');
     var i = -1;

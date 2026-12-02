@@ -933,10 +933,15 @@ const CLAU_TESTIMONI = 'robomon_testimoni';
 function desaTestimoni(t) { try { localStorage.setItem(CLAU_TESTIMONI, t); } catch (e) { try { sessionStorage.setItem(CLAU_TESTIMONI, t); } catch (e2) { /* res */ } } }
 function llegeixTestimoni() { try { return localStorage.getItem(CLAU_TESTIMONI) || sessionStorage.getItem(CLAU_TESTIMONI) || sessionStorage.getItem('taller3r_testimoni'); } catch (e) { return null; } }
 function oblidaTestimoni() { try { localStorage.removeItem(CLAU_TESTIMONI); sessionStorage.removeItem(CLAU_TESTIMONI); sessionStorage.removeItem('taller3r_testimoni'); } catch (e) { /* res */ } }
+/* Pla B: amb l'enllaç de l'escola i una sessió oberta, directament la llista de noms; si no, el codi de la pissarra */
+function iniciB() {
+  if (INICIAL.directe && INICIAL.noms && INICIAL.noms.length) { S.directe = true; S.nomsB = INICIAL.noms; $('nom-enrere').hidden = true; return obreNoms(); }
+  mostra('p-codi'); preparaCodi();
+}
 function perdIdentitat() {
   S.testimoni = null;
   oblidaTestimoni();
-  mostra('p-codi'); preparaCodi();
+  iniciB();
 }
 
 /* ---------- Consulta periòdica: perquè s'encengui la llum quan el mestre valida ---------- */
@@ -1240,7 +1245,7 @@ function obreNoms() {
 function entraB(alumne) {
   S.alumneB = alumne;
   $('nom-missatge').textContent = 'Entrant…';
-  crida('entra', { codi: S.codi, id: alumne.id }).then(r => {
+  crida('entra', { codi: S.codi, id: alumne.id, directe: !!S.directe }).then(r => {
     if (r && r.ok) {
       S.testimoni = r.dades.testimoni;
       desaTestimoni(S.testimoni);
@@ -1319,9 +1324,9 @@ $('prova-plab').onclick = () => { S.simula = null; mostra('p-codi'); preparaCodi
   else if (INICIAL.pla === 'prova') obreProva();
   else if (INICIAL.pla === 'vista' && INICIAL.estat) obreVista();
   else if (S.testimoni) {
-    crida('estat', {}).then(r => { if (r && r.ok) { S.estat = ambVariant(r.dades); decideix(); } else { S.testimoni = null; oblidaTestimoni(); mostra('p-codi'); preparaCodi(); } })
-      .catch(() => { mostra('p-codi'); preparaCodi(); });
-  } else { mostra('p-codi'); preparaCodi(); }
+    crida('estat', {}).then(r => { if (r && r.ok) { S.estat = ambVariant(r.dades); decideix(); } else { S.testimoni = null; oblidaTestimoni(); iniciB(); } })
+      .catch(() => iniciB());
+  } else iniciB();
   setTimeout(bucle, 5000);
 })();
 </script>
